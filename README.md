@@ -21,7 +21,13 @@ jobs:
 - Tag `vX.Y.Z` → Paket landet in **release**
 - Pull Request → nur bauen und testen
 
-Inputs: `smoke-test` (Pflicht), `test-prepare`, `test-targets`, `deb-dists`, `rpm-targets`, `nfpm-config`, `formats`.
+Inputs: `smoke-test` (Pflicht), `test-prepare`, `test-targets`, `deb-dists`, `rpm-targets`, `nfpm-config`, `formats`, `upgrade-test`.
+
+### Update-Test
+Mit `upgrade-test: true` testet jedes deb-Target nach der Neuinstallation zusätzlich das Update: Paket entfernen, Vorversion aus den
+Paketquellen installieren (die `test-prepare` einrichtet, z. B. den release-Kanal), dann das neue Paket darüber installieren und den
+`smoke-test` erneut ausführen. Der Test schlägt fehl, wenn dpkg dabei nachfragt (z. B. zu Konfigurationsdateien) oder das Update scheitert.
+Gibt es noch keine ältere Version in den Paketquellen, wird er übersprungen.
 
 ### Nur deb bauen
 Für Projekte ohne RPM-Pakete `formats: deb` setzen und `test-targets` auf deb-Distributionen beschränken.

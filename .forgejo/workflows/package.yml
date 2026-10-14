@@ -26,6 +26,10 @@ on:
         type: string
         default: "deb rpm"
         description: "Zu bauende Paketformate, z. B. 'deb' für reine Debian/Ubuntu-Projekte"
+      upgrade-test:
+        type: boolean
+        default: false
+        description: "Zusätzlich Update von der Vorversion aus den Paketquellen testen (deb)"
 
 jobs:
   build:
@@ -67,6 +71,35 @@ jobs:
           if command -v apt-get >/dev/null; then apt-get install -y "${pkgs[@]}"
           elif command -v dnf >/dev/null; then dnf install -y "${pkgs[@]}"
           else zypper -n --no-gpg-checks in "${pkgs[@]}"; fi
+          ${{ inputs.smoke-test }}
+      - name: Update von der Vorversion testen
+        if: inputs.upgrade-test
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          if ! command -v apt-get >/dev/null; then echo "Update-Test gibt es nur für deb – übersprungen"; exit 0; fi
+          export DEBIAN_FRONTEND=noninteractive
+          pkgs=(./dist/*.deb); names=()
+          for p in "${pkgs[@]}"; do names+=("$(dpkg-deb -f "$p" Package)"); done
+          apt-get purge -y -qq "${names[@]}"
+          # Vorversion = Kandidat aus den Paketquellen (test-prepare); muss älter als der Build sein
+          for p in "${pkgs[@]}"; do
+            n=$(dpkg-deb -f "$p" Package); v=$(dpkg-deb -f "$p" Version)
+            old=$(apt-cache policy "$n" | awk '/Candidate:/ {print $2}')
+            if [[ -z $old || $old == "(none)" ]]; then echo "Keine Vorversion von $n in den Paketquellen – Update-Test übersprungen"; exit 0; fi
+            if ! dpkg --compare-versions "$old" lt "$v"; then echo "Vorversion $old von $n ist nicht älter als $v – Update-Test übersprungen"; exit 0; fi
+            echo "Update $n: $old → $v"
+          done
+          apt-get install -y -qq "${names[@]}"
+          # ohne Terminal: Rückfragen von dpkg (z. B. zu Konfigurationsdateien) lassen das Update scheitern
+          log=$(mktemp)
+          if ! apt-get install -y "${pkgs[@]}" < /dev/null 2>&1 | tee "$log"; then echo "::error::Update von der Vorversion fehlgeschlagen"; exit 1; fi
+          if grep -q "^Configuration file '" "$log"; then echo "::error::dpkg fragt beim Update nach einer Konfigurationsdatei"; exit 1; fi
+          for p in "${pkgs[@]}"; do
+            n=$(dpkg-deb -f "$p" Package); v=$(dpkg-deb -f "$p" Version)
+            [[ $(dpkg-query -W -f='${Version}' "$n") == "$v" ]] || { echo "::error::$n ist nach dem Update nicht in Version $v installiert"; exit 1; }
+          done
           ${{ inputs.smoke-test }}
 
   publish:
