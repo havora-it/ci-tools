@@ -1,0 +1,80 @@
+name: package
+on:
+  workflow_call:
+    inputs:
+      smoke-test:
+        type: string
+        required: true
+        description: "Befehl nach der Installation, z. B. 'bashclub-zsync --help'"
+      test-prepare:
+        type: string
+        default: ""
+        description: "Optional: Befehl vor der Installation (z. B. Fremd-Repo für Abhängigkeiten einbinden)"
+      test-targets:
+        type: string
+        default: '["debian-12","debian-13","ubuntu-24.04","fedora","el9","el10","leap-16"]'
+      deb-dists:
+        type: string
+        default: "bookworm trixie"
+      rpm-targets:
+        type: string
+        default: "el9 el10 fedora suse"
+      nfpm-config:
+        type: string
+        default: "nfpm.yaml"
+
+jobs:
+  build:
+    runs-on: debian-13
+    outputs:
+      version: ${{ steps.build.outputs.version }}
+    steps:
+      - uses: https://code.bashclub.org/bashclub/ci-tools/setup-distro@v1
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - id: build
+        uses: https://code.bashclub.org/bashclub/ci-tools/nfpm-build@v1
+        with: { config: "${{ inputs.nfpm-config }}" }
+      - uses: actions/upload-artifact@v3
+        with: { name: packages, path: dist/ }
+
+  test:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.test-targets) }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: https://code.bashclub.org/bashclub/ci-tools/setup-distro@v1
+      - uses: actions/download-artifact@v3
+        with: { name: packages, path: dist }
+      - name: Vorbereiten
+        if: inputs.test-prepare != ''
+        shell: bash
+        run: ${{ inputs.test-prepare }}
+      - name: Installieren und testen
+        shell: bash
+        run: |
+          set -euo pipefail
+          if command -v apt-get >/dev/null; then apt-get install -y ./dist/*.deb
+          elif command -v dnf >/dev/null; then dnf install -y ./dist/*.rpm
+          else zypper -n --no-gpg-checks in ./dist/*.rpm; fi
+          ${{ inputs.smoke-test }}
+
+  publish:
+    needs: [build, test]
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: debian-13
+    steps:
+      - uses: https://code.bashclub.org/bashclub/ci-tools/setup-distro@v1
+      - uses: actions/download-artifact@v3
+        with: { name: packages, path: dist }
+      - uses: https://code.bashclub.org/bashclub/ci-tools/pulp-publish@v1
+        with:
+          channel: ${{ startsWith(github.ref, 'refs/tags/v') && 'release' || 'testing' }}
+          deb-dists: ${{ inputs.deb-dists }}
+          rpm-targets: ${{ inputs.rpm-targets }}
+          pulp-url: ${{ secrets.PULP_URL }}
+          pulp-user: ${{ secrets.PULP_USER }}
+          pulp-password: ${{ secrets.PULP_PASSWORD }}
