@@ -1,0 +1,36 @@
+name: nfpm-build
+description: Version aus Git ableiten und Pakete mit nfpm bauen
+inputs:
+  config:  { description: Pfad zur nfpm.yaml, default: nfpm.yaml }
+  formats: { description: Paketformate, default: "deb rpm" }
+outputs:
+  version: { description: Gebaute Version, value: "${{ steps.v.outputs.version }}" }
+runs:
+  using: composite
+  steps:
+    - id: v
+      shell: bash
+      run: |
+        set -euo pipefail
+        git config --global --add safe.directory "$PWD"
+        if [[ "${GITHUB_REF:-}" == refs/tags/v* ]]; then
+          VERSION="${GITHUB_REF#refs/tags/v}"                 # v1.4.2 → 1.4.2
+        else
+          d=$(git describe --tags --long --match 'v[0-9]*' 2>/dev/null \
+              || echo "v0.0.0-$(git rev-list --count HEAD)-g$(git rev-parse --short HEAD)")
+          base=${d%-*-g*}; rest=${d#"$base"-}
+          VERSION="${base#v}+git${rest%%-*}.${rest#*-g}"       # 1.4.2+git3.abc1234
+        fi
+        VERSION=${VERSION//-/\~}                               # 1.5.0-rc1 → 1.5.0~rc1 (deb+rpm-konform)
+        echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+        echo "Version: $VERSION"
+    - shell: bash
+      env:
+        VERSION: ${{ steps.v.outputs.version }}
+      run: |
+        set -euo pipefail
+        echo 'deb [trusted=yes] https://repo.goreleaser.com/apt/ /' > /etc/apt/sources.list.d/goreleaser.list
+        apt-get update -qq && apt-get install -y -qq nfpm >/dev/null
+        mkdir -p dist
+        for f in ${{ inputs.formats }}; do nfpm pkg -f "${{ inputs.config }}" -p "$f" -t dist/; done
+        ls -l dist
