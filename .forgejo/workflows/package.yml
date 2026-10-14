@@ -85,3 +85,4 @@ jobs:
           pulp-url: ${{ secrets.PULP_URL }}
           pulp-user: ${{ secrets.PULP_USER }}
           pulp-password: ${{ secrets.PULP_PASSWORD }}
+          signing-service: ${{ secrets.PULP_SIGNING_SERVICE }}

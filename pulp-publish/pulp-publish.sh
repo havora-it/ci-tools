@@ -38,7 +38,12 @@ if (( ${#debs[@]} )) && [[ -n $DEB_DISTS ]]; then
       wait_task "$t"
     done
   done
-  SIGN=$(c "$API/signing-services/?name=bashclub-apt" | jq -r '.results[0].pulp_href')
+  # signing-services ist in Pulp nur für Admins lesbar → href per Secret bevorzugen
+  SIGN="${PULP_SIGNING_SERVICE:-}"
+  if [[ -z $SIGN ]]; then
+    SIGN=$(c "$API/signing-services/?name=bashclub-apt" | jq -re '.results[0].pulp_href') \
+      || { echo "Signing-Service nicht lesbar – PULP_SIGNING_SERVICE setzen"; exit 1; }
+  fi
   t=$(c -H 'Content-Type: application/json' "$API/publications/deb/apt/" \
         -d "{\"repository\":\"$R\",\"structured\":true,\"simple\":false,\"signing_service\":\"$SIGN\"}" | jq -r .task)
   wait_task "$t"

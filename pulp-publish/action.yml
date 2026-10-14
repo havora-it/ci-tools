@@ -8,6 +8,7 @@ inputs:
   pulp-url:      { required: true }
   pulp-user:     { required: true }
   pulp-password: { required: true }
+  signing-service: { description: "pulp_href des apt-Signing-Service; leer = per Name 'bashclub-apt' suchen (nur admin)", default: "" }
 runs:
   using: composite
   steps:
@@ -18,4 +19,5 @@ runs:
         PULP_PASSWORD: ${{ inputs.pulp-password }}
         DEB_DISTS: ${{ inputs.deb-dists }}
         RPM_TARGETS: ${{ inputs.rpm-targets }}
+        PULP_SIGNING_SERVICE: ${{ inputs.signing-service }}
       run: bash "${{ forgejo.action_path }}/pulp-publish.sh" "${{ inputs.channel }}" "${{ inputs.dir }}"
