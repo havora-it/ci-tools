@@ -1,0 +1,27 @@
+name: setup-distro
+description: Node.js, Git, curl und jq in nackten Distro-Containern installieren
+runs:
+  using: composite
+  steps:
+    - shell: sh
+      run: |
+        set -e
+        if command -v apt-get >/dev/null; then
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -qq
+          apt-get install -y -qq nodejs git curl jq ca-certificates >/dev/null
+        elif command -v dnf >/dev/null; then
+          . /etc/os-release
+          if [ "${ID}" != "fedora" ] && [ "${VERSION_ID%%.*}" = "9" ]; then
+            dnf module install -y -q nodejs:20 >/dev/null
+          else
+            dnf install -y -q nodejs >/dev/null
+          fi
+          dnf install -y -q git curl jq >/dev/null
+        elif command -v zypper >/dev/null; then
+          zypper -n -q in nodejs-default >/dev/null 2>&1 || zypper -n -q in nodejs22 >/dev/null 2>&1 || zypper -n -q in nodejs20
+          zypper -n -q in git curl jq
+        else
+          echo "unbekannte Distribution"; exit 1
+        fi
+        node --version
