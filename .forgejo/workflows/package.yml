@@ -22,6 +22,10 @@ on:
       nfpm-config:
         type: string
         default: "nfpm.yaml"
+      formats:
+        type: string
+        default: "deb rpm"
+        description: "Zu bauende Paketformate, z. B. 'deb' für reine Debian/Ubuntu-Projekte"
 
 jobs:
   build:
@@ -34,7 +38,7 @@ jobs:
         with: { fetch-depth: 0 }
       - id: build
         uses: https://code.bashclub.org/bashclub/ci-tools/nfpm-build@v1
-        with: { config: "${{ inputs.nfpm-config }}" }
+        with: { config: "${{ inputs.nfpm-config }}", formats: "${{ inputs.formats }}" }
       - uses: actions/upload-artifact@v3
         with: { name: packages, path: dist/ }
 
@@ -57,9 +61,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if command -v apt-get >/dev/null; then apt-get install -y ./dist/*.deb
-          elif command -v dnf >/dev/null; then dnf install -y ./dist/*.rpm
-          else zypper -n --no-gpg-checks in ./dist/*.rpm; fi
+          shopt -s nullglob
+          if command -v apt-get >/dev/null; then pkgs=(./dist/*.deb); else pkgs=(./dist/*.rpm); fi
+          (( ${#pkgs[@]} )) || { echo "Kein Paket für ${{ matrix.os }} gebaut – test-targets passt nicht zu formats"; exit 1; }
+          if command -v apt-get >/dev/null; then apt-get install -y "${pkgs[@]}"
+          elif command -v dnf >/dev/null; then dnf install -y "${pkgs[@]}"
+          else zypper -n --no-gpg-checks in "${pkgs[@]}"; fi
           ${{ inputs.smoke-test }}
 
   publish:
