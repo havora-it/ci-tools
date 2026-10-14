@@ -1,0 +1,21 @@
+name: pulp-publish
+description: Pakete aus einem Verzeichnis in einen Pulp-Kanal hochladen (nur diese Pakete)
+inputs:
+  channel:       { description: "testing oder release", required: true }
+  dir:           { description: Verzeichnis mit .deb/.rpm, default: dist }
+  deb-dists:     { description: Debian-Distributionen, default: "bookworm trixie" }
+  rpm-targets:   { description: RPM-Ziele, default: "el9 el10 fedora suse" }
+  pulp-url:      { required: true }
+  pulp-user:     { required: true }
+  pulp-password: { required: true }
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        PULP_URL: ${{ inputs.pulp-url }}
+        PULP_USER: ${{ inputs.pulp-user }}
+        PULP_PASSWORD: ${{ inputs.pulp-password }}
+        DEB_DISTS: ${{ inputs.deb-dists }}
+        RPM_TARGETS: ${{ inputs.rpm-targets }}
+      run: bash "${{ forgejo.action_path }}/pulp-publish.sh" "${{ inputs.channel }}" "${{ inputs.dir }}"
