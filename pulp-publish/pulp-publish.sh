@@ -7,6 +7,8 @@ CH=${1:?Kanal fehlt}; DIR=${2:?Verzeichnis fehlt}
 : "${PULP_URL:?}" "${PULP_USER:?}" "${PULP_PASSWORD:?}"
 DEB_DISTS="${DEB_DISTS-bookworm trixie}"
 RPM_TARGETS="${RPM_TARGETS-el9 el10 fedora suse}"
+# anderes deb-Repository (z. B. havora-testing), Vorgabe deb-<Kanal>
+DEB_REPO="${PULP_DEB_REPOSITORY:-deb-$CH}"
 API="$PULP_URL/pulp/api/v3"
 
 c() { curl -fsS -u "$PULP_USER:$PULP_PASSWORD" "$@"; }
@@ -29,10 +31,10 @@ debs=("$DIR"/*.deb); rpms=("$DIR"/*.rpm)
 
 # --- deb -------------------------------------------------------------------
 if (( ${#debs[@]} )) && [[ -n $DEB_DISTS ]]; then
-  R=$(repo deb/apt "deb-$CH")
+  R=$(repo deb/apt "$DEB_REPO") || { echo "deb-Repository $DEB_REPO nicht gefunden oder nicht lesbar"; exit 1; }
   for f in "${debs[@]}"; do
     for d in $DEB_DISTS; do
-      echo "deb  $CH/$d  ← $(basename "$f")"
+      echo "deb  $DEB_REPO/$d  ← $(basename "$f")"
       t=$(c -F file=@"$f" -F repository="$R" -F distribution="$d" -F component=main \
             "$API/content/deb/packages/" | jq -r .task)
       wait_task "$t"
@@ -47,7 +49,7 @@ if (( ${#debs[@]} )) && [[ -n $DEB_DISTS ]]; then
   t=$(c -H 'Content-Type: application/json' "$API/publications/deb/apt/" \
         -d "{\"repository\":\"$R\",\"structured\":true,\"simple\":false,\"signing_service\":\"$SIGN\"}" | jq -r .task)
   wait_task "$t"
-  echo "deb  $CH veröffentlicht"
+  echo "deb  $DEB_REPO veröffentlicht"
 fi
 
 # --- rpm -------------------------------------------------------------------
