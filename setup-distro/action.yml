@@ -17,7 +17,9 @@ runs:
           else
             dnf install -y -q nodejs >/dev/null
           fi
-          dnf install -y -q git curl jq >/dev/null
+          # EL9-Images bringen curl-minimal mit, das mit curl kollidiert; tauscht
+          # nur dieses Paket (el10/Fedora: keine Aenderung)
+          dnf install -y -q --allowerasing git curl jq >/dev/null
         elif command -v zypper >/dev/null; then
           zypper -n -q in nodejs-default >/dev/null 2>&1 || zypper -n -q in nodejs22 >/dev/null 2>&1 || zypper -n -q in nodejs20
           zypper -n -q in git curl jq
