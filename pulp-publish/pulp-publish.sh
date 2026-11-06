@@ -61,7 +61,11 @@ if (( ${#rpms[@]} )) && [[ -n $RPM_TARGETS ]]; then
       # Dateien mit .el9./.el10./.fedora./.suse. im Namen nur ins passende Ziel
       if [[ $(basename "$f") =~ \.(el9|el10|fedora|suse)\. ]] && [[ ${BASH_REMATCH[1]} != "$tg" ]]; then continue; fi
       echo "rpm  $CH/$tg  ← $(basename "$f")"
-      t=$(c -F file=@"$f" -F repository="$R" "$API/content/rpm/packages/upload/" | jq -r .task) \
+      # /content/rpm/packages/ (nicht .../upload/): legt das Paket per Task im
+      # Repository an (neue Version -> autopublish) und prueft die Repo-Rechte.
+      # .../upload/ ist synchron, nimmt kein Repository und braucht die globale
+      # Berechtigung rpm.upload_rpm_packages.
+      t=$(c -F file=@"$f" -F repository="$R" "$API/content/rpm/packages/" | jq -r .task) \
         || { echo "Upload nach rpm-$CH-$tg fehlgeschlagen (bei 403 fehlt PULP_USER die Rolle rpm.rpmrepository_owner auf dem Repository)"; exit 1; }
       wait_task "$t"
     done
