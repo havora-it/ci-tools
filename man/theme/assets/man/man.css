@@ -1,0 +1,6 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* man.bashclub.org: small adjustments to Material */
+.md-typeset .man-kofi { text-align: center; margin-top: 2.5em; }
+.md-typeset .man-kofi img { max-width: 260px; }
+.md-typeset .man-source { font-size: .75rem; opacity: .75; }
+.md-header__button.md-logo img { height: 1.8rem; }

@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{#- man.bashclub.org: Hinweis, wenn eine ältere Version des Handbuchs angezeigt wird -#}
+{% block outdated %}
+  Sie lesen nicht die aktuelle Version des Handbuchs.
+  <a href="{{ '../' ~ base_url }}"><strong>Zur aktuellen Version</strong></a>
+{% endblock %}

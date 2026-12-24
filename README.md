@@ -56,3 +56,34 @@ anderes Pulp-Repository, z. B. für ein eigenes Produkt:
 ```
 
 Der CI-Nutzer braucht Schreibrechte auf dieses Repository; die Distribution muss an das Repository gebunden sein (nicht an eine Publikation).
+
+## Handbuch für man.bashclub.org
+`man` baut das Handbuch eines Projekts (`docs/handbuch`) als statische Seite mit MkDocs + Material (nur Debian-Pakete),
+prüft es gegen die CSP von man.bashclub.org und liefert es auf Wunsch per rsync aus. Jedes Projekt bekommt einen eigenen
+Ordner (`https://man.bashclub.org/<project>/`); die Übersicht auf der Startseite entsteht auf dem Server aus den
+`project.json` der Projekte.
+
+```yaml
+      - uses: https://code.bashclub.org/bashclub/ci-tools/man@v1
+        with:
+          project: zsync
+          shares: bashclub-zsync            # nur Handbücher, die vorher in Outline lagen
+          deploy: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.MAN_DEPLOY == 'true' }}
+          deploy-host: ${{ secrets.DOCS_DEPLOY_HOST }}
+          deploy-key: ${{ secrets.DOCS_DEPLOY_KEY }}
+          deploy-known-hosts: ${{ secrets.DOCS_DEPLOY_KNOWN_HOSTS }}
+```
+
+Aufbau der Quelle: `_collection.md` (Startseite, ihr Titel ist der Name des Handbuchs), `NN-bereich/_index.md` und
+`NN-bereich/NN-artikel.md`, jede Datei mit Kopf (`--- title: … ---`). Die Nummern geben nur die Reihenfolge, die Adressen
+lassen sie weg (`01-konzept/02-architektur.md` → `/konzept/architektur/`). Links zwischen den Artikeln relativ auf die
+`.md`-Datei; `:::info` / `:::warning` … `:::` werden Hinweiskästen; Bilder aus dem Handbuch-Ordner (auch als
+Raw-Adresse des Repositorys) werden lokal ausgeliefert. Kaputte Links und Anker lassen den Bau scheitern
+(`mkdocs build --strict`).
+
+Ergebnis in `build/man/<project>`: die Seite, `project.json` (Titel, Kurztext, Repository, Stand) und `redirects.caddy`
+(alte Adressen von docs.bashclub.org aus dem Kopffeld `outline:` und den `shares` → neue Seiten, 301).
+
+Lokal ansehen: `python3 man/build.py --project zsync --out /tmp/man/zsync` im Repository des Projekts, dann
+`python3 -m http.server -d /tmp/man` und `http://localhost:8000/zsync/`.
+
