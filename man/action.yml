@@ -16,9 +16,6 @@ inputs:
   site-url:
     description: Adresse der Seite, Default https://man.bashclub.org/<project>/
     default: ""
-  shares:
-    description: Namen der alten Outline-Shares (docs.bashclub.org/s/<name>), durch Leerzeichen getrennt
-    default: ""
   deploy:
     description: "true: nach dem Bau per rsync ausliefern"
     default: "false"
@@ -51,12 +48,9 @@ runs:
         SOURCE: ${{ inputs.source }}
         OUT: ${{ inputs.out }}
         SITE_URL: ${{ inputs.site-url }}
-        SHARES: ${{ inputs.shares }}
       run: |
-        shares=()
-        for s in $SHARES; do shares+=(--share "$s"); done
         python3 "${{ github.action_path }}/build.py" --source "$SOURCE" --project "$PROJECT" --out "$OUT/$PROJECT" \
-          ${SITE_URL:+--site-url "$SITE_URL"} "${shares[@]}"
+          ${SITE_URL:+--site-url "$SITE_URL"}
         sh "${{ github.action_path }}/check.sh" "$OUT/$PROJECT"
     - name: Ausliefern
       if: inputs.deploy == 'true'
