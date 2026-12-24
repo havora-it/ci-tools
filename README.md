@@ -61,7 +61,8 @@ Der CI-Nutzer braucht Schreibrechte auf dieses Repository; die Distribution muss
 `man` baut das Handbuch eines Projekts (`docs/handbuch`) als statische Seite mit MkDocs + Material (nur Debian-Pakete),
 prüft es gegen die CSP von man.bashclub.org und liefert es auf Wunsch per rsync aus. Jedes Projekt bekommt einen eigenen
 Ordner (`https://man.bashclub.org/<project>/`); die Übersicht auf der Startseite entsteht auf dem Server aus den
-`project.json` der Projekte.
+`project.json` der Projekte. Der erste Eintrag der Navigation jedes Handbuchs („← Alle Handbücher“) führt zurück zur
+Übersicht (`build.py --overview-url`, Standard der Ordner über `site-url`).
 
 ```yaml
       - uses: https://code.bashclub.org/bashclub/ci-tools/man@v1

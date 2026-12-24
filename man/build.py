@@ -123,6 +123,8 @@ def main():
     p.add_argument("--project", required=True, help="folder on man.bashclub.org, e.g. zsync")
     p.add_argument("--out", required=True)
     p.add_argument("--site-url", help="default https://man.bashclub.org/<project>/")
+    p.add_argument("--overview-url", help="way back to the overview of all handbooks (first entry of the navigation)"
+                   ", default the folder above --site-url; empty: none")
     p.add_argument("--share", action="append", default=[], help="name of an Outline share of this handbook (/s/<name>)")
     p.add_argument("--branch", default="main", help="branch for the links to the source of each page")
     p.add_argument("--work", help="keep the generated MkDocs project here (for debugging)")
@@ -132,6 +134,7 @@ def main():
     source = os.path.abspath(a.source)
     site_url = (a.site_url or f"https://man.bashclub.org/{a.project}/").rstrip("/") + "/"
     out = os.path.abspath(a.out)
+    overview_url = urllib.parse.urljoin(site_url, "../") if a.overview_url is None else a.overview_url
 
     def git(*args):
         r = subprocess.run(["git", "-C", source, *args], capture_output=True, text=True)
@@ -281,7 +284,7 @@ def main():
         "validation:",
         "  links: {not_found: warn, absolute_links: info, unrecognized_links: warn, anchors: warn}",
         "nav:",
-        *nav_yaml(nav, "  "),
+        *nav_yaml(([{"← Alle Handbücher": overview_url}] if overview_url else []) + nav, "  "),
     ]
     with open(os.path.join(work, "mkdocs.yml"), "w", encoding="utf-8") as f:
         f.write("\n".join(config) + "\n")
