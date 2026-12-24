@@ -1,0 +1,31 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* overview of man.bashclub.org, file instead of inline styles (CSP style-src 'self') */
+:root { --bg: #fff; --fg: #1d2125; --muted: #5f6b76; --card: #f4f6f8; --line: #dde3e8; --accent: #546e7a; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1e2129; --fg: #e3e6ea; --muted: #9aa5b1; --card: #262a34; --line: #343a46; --accent: #90a4ae; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg);
+       font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "DejaVu Sans", sans-serif; }
+a { color: var(--accent); }
+.kopf { display: flex; gap: 1.2rem; align-items: center; max-width: 64rem; margin: 0 auto; padding: 2.5rem 1.2rem 1rem; }
+.kopf h1 { margin: 0; font-size: 1.8rem; }
+.kopf p { margin: .2rem 0 0; color: var(--muted); }
+.logo { height: 4rem; width: auto; }
+.kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: 1rem;
+           max-width: 64rem; margin: 0 auto; padding: 1rem 1.2rem 2rem; }
+.kachel { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: .6rem;
+           padding: 1.1rem 1.2rem; }
+.kachel:hover, .kachel:focus-within { border-color: var(--accent); }
+.kachel h2 { margin: 0 0 .4rem; font-size: 1.15rem; }
+.kachel h2 a { color: var(--accent); text-decoration: none; }
+/* the whole tile is the link to the handbook; the link to the source stays clickable above it */
+.kachel h2 a::after { content: ""; position: absolute; inset: 0; }
+.kachel p { margin: 0; color: var(--muted); font-size: .95rem; }
+.kachel .meta { margin-top: .7rem; font-size: .85rem; }
+.kachel .meta a { position: relative; z-index: 1; }
+.leer { color: var(--muted); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+           clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.fuss { max-width: 64rem; margin: 0 auto; padding: 1rem 1.2rem 2.5rem; color: var(--muted); font-size: .9rem;
+        border-top: 1px solid var(--line); }

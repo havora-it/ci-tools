@@ -76,5 +76,5 @@ runs:
         # overview of man.bashclub.org
         ssh_cmd="ssh -i $d/key -o UserKnownHostsFile=$d/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes"
         src="$OUT/$PROJECT"
-        rsync -rlt --delete --delay-updates --exclude project.json -e "$ssh_cmd" "$src/" "$HOST:"
-        rsync -rlt -e "$ssh_cmd" "$src/project.json" "$HOST:"
+        rsync -rlt --delete --delay-updates --exclude project.json -e "$ssh_cmd" "$src/" "$HOST:/"
+        rsync -rlt -e "$ssh_cmd" "$src/project.json" "$HOST:/"
