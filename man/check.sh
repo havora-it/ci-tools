@@ -2,12 +2,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Check a built handbook against the CSP of man.bashclub.org (default-src 'none'; script-src 'self'; style-src 'self';
 # img-src 'self'; font-src 'self'; connect-src 'self'): no inline scripts or styles, no data: in CSS, nothing from
-# other servers; project.json and redirects.caddy present. check.sh SITE
+# other servers; project.json present. check.sh SITE
 set -eu
 d=$1
 err=0
 bad() { echo "FAIL $*"; err=1; }
-for f in index.html 404.html project.json redirects.caddy search/search_index.json; do
+for f in index.html 404.html project.json search/search_index.json; do
     [ -f "$d/$f" ] || bad "$f missing"
 done
 f=$(grep -rlE '<script( type="text/javascript")?>' "$d" --include='*.html' || true)

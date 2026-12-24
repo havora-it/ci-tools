@@ -68,7 +68,6 @@ Ordner (`https://man.bashclub.org/<project>/`); die Übersicht auf der Startseit
       - uses: https://code.bashclub.org/bashclub/ci-tools/man@v1
         with:
           project: zsync
-          shares: bashclub-zsync            # nur Handbücher, die vorher in Outline lagen
           deploy: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.MAN_DEPLOY == 'true' }}
           deploy-host: ${{ secrets.DOCS_DEPLOY_HOST }}
           deploy-key: ${{ secrets.DOCS_DEPLOY_KEY }}
@@ -82,8 +81,8 @@ lassen sie weg (`01-konzept/02-architektur.md` → `/konzept/architektur/`). Lin
 Raw-Adresse des Repositorys) werden lokal ausgeliefert. Kaputte Links und Anker lassen den Bau scheitern
 (`mkdocs build --strict`).
 
-Ergebnis in `build/man/<project>`: die Seite, `project.json` (Titel, Kurztext, Repository, Stand) und `redirects.caddy`
-(alte Adressen von docs.bashclub.org aus dem Kopffeld `outline:` und den `shares` → neue Seiten, 301).
+Ergebnis in `build/man/<project>`: die Seite, `project.json` (Titel, Kurztext, Repository, Stand;
+für die Übersicht von man.bashclub.org).
 
 Lokal ansehen: `python3 man/build.py --project zsync --out /tmp/man/zsync` im Repository des Projekts, dann
 `python3 -m http.server -d /tmp/man` und `http://localhost:8000/zsync/`.
