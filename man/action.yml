@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: man
+description: >
+  Handbuch (docs/handbuch) als statische Seite für man.bashclub.org bauen (MkDocs + Material, nur Debian-Pakete),
+  gegen die CSP prüfen und optional per rsync ausliefern
+inputs:
+  project:
+    description: Ordner auf man.bashclub.org, z. B. zsync
+    required: true
+  source:
+    description: Quelle des Handbuchs im Repository
+    default: docs/handbuch
+  out:
+    description: Ziel des Baus
+    default: build/man
+  site-url:
+    description: Adresse der Seite, Default https://man.bashclub.org/<project>/
+    default: ""
+  shares:
+    description: Namen der alten Outline-Shares (docs.bashclub.org/s/<name>), durch Leerzeichen getrennt
+    default: ""
+  deploy:
+    description: "true: nach dem Bau per rsync ausliefern"
+    default: "false"
+  deploy-host:
+    description: Nutzer@Host des Ziels (rrsync auf den Ordner des Projekts)
+    default: ""
+  deploy-key:
+    description: privater SSH-Schlüssel für das Ziel
+    default: ""
+  deploy-known-hosts:
+    description: known_hosts-Zeile des Ziels
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: Werkzeuge
+      shell: bash
+      run: |
+        need="mkdocs mkdocs-material python3 git"
+        [ "${{ inputs.deploy }}" = true ] && need="$need rsync openssh-client"
+        missing=$(for p in $need; do dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q 'ok installed' || echo "$p"; done)
+        if [ -n "$missing" ]; then
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -qq -y --no-install-recommends $missing > /dev/null
+        fi
+    - name: Bauen und prüfen
+      shell: bash
+      env:
+        PROJECT: ${{ inputs.project }}
+        SOURCE: ${{ inputs.source }}
+        OUT: ${{ inputs.out }}
+        SITE_URL: ${{ inputs.site-url }}
+        SHARES: ${{ inputs.shares }}
+      run: |
+        shares=()
+        for s in $SHARES; do shares+=(--share "$s"); done
+        python3 "${{ github.action_path }}/build.py" --source "$SOURCE" --project "$PROJECT" --out "$OUT/$PROJECT" \
+          ${SITE_URL:+--site-url "$SITE_URL"} "${shares[@]}"
+        sh "${{ github.action_path }}/check.sh" "$OUT/$PROJECT"
+    - name: Ausliefern
+      if: inputs.deploy == 'true'
+      shell: bash
+      env:
+        KEY: ${{ inputs.deploy-key }}
+        KNOWN: ${{ inputs.deploy-known-hosts }}
+        HOST: ${{ inputs.deploy-host }}
+        OUT: ${{ inputs.out }}
+        PROJECT: ${{ inputs.project }}
+      run: |
+        [ -n "$KEY" ] && [ -n "$KNOWN" ] && [ -n "$HOST" ] || { echo "deploy: deploy-host, deploy-key and deploy-known-hosts are needed"; exit 1; }
+        d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
+        printf '%s\n' "$KEY" > "$d/key"; chmod 600 "$d/key"
+        printf '%s\n' "$KNOWN" > "$d/known_hosts"
+        # rrsync on the target: the key only reaches the folder of this project; project.json last, it starts the
+        # overview of man.bashclub.org
+        ssh_cmd="ssh -i $d/key -o UserKnownHostsFile=$d/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes"
+        src="$OUT/$PROJECT"
+        rsync -rlt --delete --delay-updates --exclude project.json -e "$ssh_cmd" "$src/" "$HOST:"
+        rsync -rlt -e "$ssh_cmd" "$src/project.json" "$HOST:"
